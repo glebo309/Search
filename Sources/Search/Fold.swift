@@ -341,6 +341,8 @@ extension Browser {
         if peeking { return lies() }
         guard !press else { return false }
         if ProcessInfo.processInfo.systemUptime < columnGoneAt { return lies() }
+        // The edge brings nothing out: the page keeps it.
+        if prefs.foldStaysHidden { return false }
         // Away: the edge that brings it out. The pointer waits there for
         // the column, and a page's own menu along that edge (Gmail's rail
         // opens on hover) is not to stir for a column on its way (idea
@@ -561,6 +563,11 @@ struct Fold: View {
         .onChange(of: prefs.columnWidth) { _, _ in
             if browser.folded { hideLights() }
         }
+        .onChange(of: prefs.foldStaysHidden) { _, _ in
+            resetPending()
+            if browser.peeking { browser.peek(false) }
+            watch()
+        }
         .onChange(of: prefs.sideHides) { _, hides in
             resetPending()
             guard prefs.sidebar else { return }
@@ -640,7 +647,7 @@ struct Fold: View {
     /// The pointer is watched only while there is something folded for it
     /// to bring out; the rest of the time no move of it costs anything.
     private func watch() {
-        if folding {
+        if folding, !prefs.foldStaysHidden {
             pointer.start { follow() }
         } else {
             pointer.stop()
