@@ -2058,6 +2058,9 @@ final class Preferences: ObservableObject {
     @Published var returnTakesTop: Bool {
         didSet { store.set(returnTakesTop, forKey: "field.top") }
     }
+    @Published var directHome: Bool {
+        didSet { store.set(directHome, forKey: "field.directHome") }
+    }
 
     init() {
         // First of all: whether this is a new install, before anything here
@@ -2334,6 +2337,7 @@ final class Preferences: ObservableObject {
         recentInNewTab = Retired.on("newtab.recent", store)
         arcTabPopup = store.bool(forKey: "newtab.arc")
         returnTakesTop = store.bool(forKey: "field.top")
+        directHome = store.bool(forKey: "field.directHome")
         // Built in, with no switch since 27 Nov 2026; a choice made before stands (see Retired).
         let history = Retired.on("swipe.history", store)
         holdsHistory = history

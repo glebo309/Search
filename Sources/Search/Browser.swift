@@ -458,8 +458,21 @@ final class Browser: NSObject, ObservableObject {
         Engine.url(for: text, template: prefs.engine.template(custom: prefs.customEngine))
     }
 
+    /// Only the two bare names typed into the field. A pasted URL with a
+    /// scheme, port, path, query or fragment keeps the exact address given.
+    /// Other sites can serve different pages with and without www.
+    private func directHomepage(_ text: String) -> URL? {
+        guard prefs.directHome else { return nil }
+        switch text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "amazon.com", "amazon.com/": return URL(string: "https://www.amazon.com/")
+        case "youtube.com", "youtube.com/": return URL(string: "https://www.youtube.com/")
+        default: return nil
+        }
+    }
+
     func destination(for typed: String) -> URL? {
         if let site = siteChip { return site.url(for: typed) }
+        if let home = directHomepage(typed) { return home }
         if let url = Address.file(from: typed) ?? Address.url(from: typed) { return url }
         if let (keyword, rest) = Keyword.match(typed, in: prefs.keywords),
            let url = Engine.url(for: rest, template: keyword.template) {
@@ -10447,7 +10460,17 @@ final class Browser: NSObject, ObservableObject {
         // (idea 417): a bookmark is a place you chose to keep. One place of
         // history stays if it has one, the front door the field completes
         // towards, and a page that is both is one row, the bookmark's.
-        let visited = history.suggestions(for: typed, limit: 3)
+        // A built-in completion should agree with typing the name in full.
+        // Keep bookmarks and previous visits at their own addresses.
+        var visited = history.suggestions(for: typed, limit: 3)
+        if prefs.directHome {
+            for i in visited.indices where visited[i].kind == .known {
+                let place = visited[i]
+                if let home = directHomepage(place.key), let host = home.host {
+                    visited[i] = Suggestion(key: host, title: place.title, url: home, kind: .known)
+                }
+            }
+        }
         var list: [Suggestion] = []
         var seen = Set<String>()
         func add(_ place: Suggestion) {

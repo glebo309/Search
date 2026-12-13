@@ -1195,6 +1195,7 @@ struct SettingsPanel: View {
             .fixedSize()
         case "search.suggest": Switch(on: $prefs.engineSuggests)
         case "field.top": Switch(on: $prefs.returnTakesTop)
+        case "field.directHome": Switch(on: $prefs.directHome)
         case "search.keywords":
             if draft == nil {
                 Pill("Add") { draft = Keyword() }
